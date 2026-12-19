@@ -360,9 +360,21 @@ document.getElementById('clean_all').onclick = async function() {
     location = location.origin + location.pathname;
 };
 
-document.getElementById('out_add_file').onchange = async function() {
-    for (let file of this.files) {
-        let dat = await read_file(file);
+// return null on error, e.g. a dropped folder
+async function try_read_file(file) {
+    try {
+        return await read_file(file);
+    } catch (e) {
+        alert(`${L('Error')}: ${file.name}`);
+        return null;
+    }
+}
+
+async function add_out_files(files) {
+    for (let file of files) {
+        let dat = await try_read_file(file);
+        if (!dat)
+            continue;
         if (out_prj_url_map[file.name])
             URL.revokeObjectURL(out_prj_url_map[file.name]);
         out_prj.f[file.name] = {'type': file.type, 'data': dat};
@@ -370,7 +382,36 @@ document.getElementById('out_add_file').onchange = async function() {
     }
     update_out_files();
     await db.set('tmp', 'f', out_prj.f);
+}
+
+document.getElementById('out_add_file').onchange = async function() {
+    await add_out_files(this.files);
     this.value = '';
+};
+
+// chrome also reports 'Files' when dragging an image inside the page, along with text/html
+function is_file_drag(e) {
+    let types = e.dataTransfer.types;
+    return types.includes('Files') && !types.includes('text/html');
+}
+
+document.ondragover = e => {
+    if (!is_file_drag(e))
+        return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+};
+
+// drop on the edit section: add files, elsewhere: open an encrypted file
+document.ondrop = async e => {
+    if (!is_file_drag(e))
+        return;
+    e.preventDefault();
+    let files = [...e.dataTransfer.files];
+    if (document.getElementById('out_section').contains(e.target))
+        await add_out_files(files);
+    else
+        await open_file(files[0]);
 };
 
 function update_out_files() {
@@ -585,7 +626,7 @@ async function encrypt() {
         document.getElementById(id).disabled = false;
     status.textContent = `${L('Encrypted')}: ${readable_size(out.length)}`;
     if (out_url_len() >= URL_MAX)
-        status.textContent += ` | ${L('The URL is too long and may not work in some apps')}`;
+        status.textContent += ` | ${L('The URL is too long and may not work in some apps, it is recommended to download the file and share it')}`;
 }
 
 function out_url() {
@@ -858,11 +899,14 @@ async function fetch_remote(url) {
     };
 }
 
+async function open_file(file) {
+    let dat = file && await try_read_file(file);
+    if (dat)
+        await decrypt(dat);
+}
+
 document.getElementById('in_add_file').onchange = async function() {
-    if (!this.files.length)
-        return;
-    let dat = await read_file(this.files[0]);
-    await decrypt(dat);
+    await open_file(this.files[0]);
     this.value = '';
 };
 

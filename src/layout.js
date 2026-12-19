@@ -9,7 +9,7 @@ let index_template = () => `
 <nav class="navbar is-light" role="navigation" aria-label="main navigation">
     <div class="navbar-brand">
         <a href="${location.pathname}" class="navbar-item">
-            <img src="img/icon.png"> &nbsp; <strong>CDEncrypt</strong> &nbsp; <small>v1.22</small>
+            <img src="img/icon.png"> &nbsp; <strong>CDEncrypt</strong> &nbsp; <small>v1.23</small>
         </a>
     </div>
     <div class="navbar-menu">
@@ -90,7 +90,7 @@ let index_template = () => `
     </div>
 </section>
 
-<section class="section">
+<section class="section" id="out_section">
     <div class="container">
         <div class="title-bar">
             <h1 class="title">${L('Edit')} | ${L('Reply')}</h1>
